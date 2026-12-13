@@ -13,6 +13,7 @@ package org.xpfarm.box.service;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -95,6 +96,19 @@ public final class GazeService {
     }
 
     /**
+     * Whether a candidate in world {@code candidateWorld} can possibly gaze at a box in world
+     * {@code boxWorld}. Coordinates are per-world, so a player in another dimension at matching
+     * coordinates must never freeze or bind the box. Pure; the first gate of {@link #isGazing}.
+     *
+     * @param boxWorld the box's world id
+     * @param candidateWorld the candidate's world id
+     * @return {@code true} only when both ids are non-null and equal
+     */
+    public static boolean sharesWorld(UUID boxWorld, UUID candidateWorld) {
+        return boxWorld != null && boxWorld.equals(candidateWorld);
+    }
+
+    /**
      * Every candidate currently gazing at the box: eligible by game mode, with the box center inside
      * their view cone, within the clamped gaze range, and with an unobstructed line of sight.
      *
@@ -139,10 +153,13 @@ public final class GazeService {
 
     /**
      * The cheapest-first gaze test for one candidate. Ordered so each cheaper stage can reject the
-     * candidate before a more expensive one runs: mode check, then cone dot product, then squared
+     * candidate before a more expensive one runs: same-world check, mode check, then cone dot product, then squared
      * distance, then the line-of-sight raytrace.
      */
     private boolean isGazing(Shulker box, Vector boxCenter, Player candidate, double maxDistance) {
+        if (!sharesWorld(box.getWorld().getUID(), candidate.getWorld().getUID())) {
+            return false; // another dimension: reject before any vector or raytrace work
+        }
         if (!shouldConsider(candidate.getGameMode(), config.ignoreCreative(),
                 config.ignoreSpectator())) {
             return false;

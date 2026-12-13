@@ -13,6 +13,7 @@ package org.xpfarm.box.service;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.UUID;
 import org.bukkit.GameMode;
 import org.junit.jupiter.api.Test;
 
@@ -66,5 +67,20 @@ class GazeServiceTest {
         // ignoreSpectator only: spectator out, creative in.
         assertFalse(GazeService.shouldConsider(GameMode.SPECTATOR, false, true));
         assertTrue(GazeService.shouldConsider(GameMode.CREATIVE, false, true));
+    }
+
+    // --- Cross-world rejection: a player in another dimension never gazes. ---
+    @Test void sameWorldShares() {
+        UUID w = UUID.randomUUID();
+        assertTrue(GazeService.sharesWorld(w, UUID.fromString(w.toString())));
+    }
+
+    @Test void differentWorldRejected() {
+        assertFalse(GazeService.sharesWorld(UUID.randomUUID(), UUID.randomUUID()));
+    }
+
+    @Test void nullWorldRejected() {
+        assertFalse(GazeService.sharesWorld(null, UUID.randomUUID()));
+        assertFalse(GazeService.sharesWorld(UUID.randomUUID(), null));
     }
 }

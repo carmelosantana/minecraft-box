@@ -51,6 +51,7 @@ import org.xpfarm.box.service.GazeService;
 import org.xpfarm.box.service.MovementService;
 import org.xpfarm.box.service.SoundPlayer;
 import org.xpfarm.box.service.SpawnService;
+import org.xpfarm.box.service.TickGate;
 
 /**
  * Plugin entry point: assembles every component (Task 15 capstone wiring).
@@ -376,6 +377,9 @@ public final class BoxPlugin extends JavaPlugin {
          */
         private final Set<UUID> inContact = ConcurrentHashMap.newKeySet();
 
+        /** Idle gate: skips the pass (before any allocation) when there is nothing to drive. */
+        private final TickGate idleGate = new TickGate();
+
         TickLoop(BoxConfig config, StageTable stageTable, GazeService gaze, FeedingService feeding,
                 MovementService movement, SoundPlayer sounds) {
             this.config = config;
@@ -392,8 +396,11 @@ public final class BoxPlugin extends JavaPlugin {
             if (registry == null) {
                 return;
             }
-            long now = Instant.now().getEpochSecond();
             Collection<? extends Player> online = getServer().getOnlinePlayers();
+            if (!idleGate.shouldRun(registry.size(), online.size())) {
+                return; // no creatures, or no players and already settled: nothing to do
+            }
+            long now = Instant.now().getEpochSecond();
             Set<UUID> liveIds = new HashSet<>();
 
             for (BoxState state : registry.all()) {
