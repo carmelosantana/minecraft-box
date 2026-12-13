@@ -1,7 +1,7 @@
 name: TheBox
 version: '${project.version}'
 main: org.xpfarm.box.BoxPlugin
-api-version: '26.1'
+api-version: '26.3'
 author: Carmelo Santana
 website: https://xpfarm.org
 description: Rare nocturnal stalker that moves only while unobserved and feeds on the experience of whoever watches it
